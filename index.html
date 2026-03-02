@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenGoogle | Conectado con ZenMail</title>
+    <link rel="icon" type="image/png" href="https://www.google.com/favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .search-shadow:focus-within {
+            box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+            border-color: rgba(223,225,229,0);
+        }
+        .btn-google {
+            background-color: #f8f9fa;
+            border: 1px solid #f8f9fa;
+            color: #3c4043;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .btn-google:hover { border: 1px solid #dadce0; color: #202124; }
+        .badge-verify { background: #3b82f6; border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-white text-slate-900 h-screen flex flex-col font-sans">
+
+    <header class="p-4 flex justify-end items-center gap-4 text-sm">
+        <a href="index.html" class="hover:underline text-gray-700">ZenMail</a>
+        <a href="#" class="hover:underline text-gray-700">Imágenes</a>
+        
+        <div id="auth-section" class="flex items-center gap-3">
+            <button onclick="location.href='index.html'" class="bg-blue-600 text-white px-6 py-2 rounded-md font-bold hover:bg-blue-700 shadow-md">Iniciar sesión</button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center pt-32 p-6">
+        <div class="mb-8 flex items-center select-none">
+            <span class="text-[90px] font-bold" style="color:#4285f4">Z</span>
+            <span class="text-[90px] font-bold" style="color:#ea4335">e</span>
+            <span class="text-[90px] font-bold" style="color:#fbbc05">n</span>
+            <span class="text-[90px] font-bold" style="color:#4285f4">G</span>
+            <span class="text-[90px] font-bold" style="color:#34a853">o</span>
+            <span class="text-[90px] font-bold" style="color:#ea4335">o</span>
+        </div>
+
+        <div class="w-full max-w-[584px] relative">
+            <div class="flex items-center border border-gray-200 rounded-full px-4 py-3 search-shadow transition-all">
+                <svg class="w-5 h-5 text-gray-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                <input type="text" id="main-search" onkeyup="liveSearch(this.value)" class="flex-1 outline-none text-gray-800 text-lg" placeholder="Buscar usuarios o correos...">
+                <div class="flex gap-3 text-gray-400">
+                    <span>🎤</span>
+                    <span>📷</span>
+                </div>
+            </div>
+
+            <div id="results" class="absolute top-full left-0 w-full bg-white shadow-xl rounded-b-2xl border border-gray-200 hidden z-50 overflow-hidden mt-1"></div>
+        </div>
+
+        <div class="flex gap-3 mt-8">
+            <button onclick="searchAction()" class="btn-google">Buscar en ZenNetwork</button>
+            <button onclick="luckyAction()" class="btn-google">Me siento con suerte</button>
+        </div>
+    </main>
+
+    <footer class="bg-gray-100 text-gray-500 text-xs">
+        <div class="px-8 py-3 flex justify-between border-t border-gray-300">
+            <div class="flex gap-6">
+                <a href="#" class="hover:underline">Privacidad</a>
+                <a href="#" class="hover:underline">Condiciones</a>
+            </div>
+            <span>Brickplanet Security Active</span>
+        </div>
+    </footer>
+
+    <script>
+        // CARGAR DATOS COMPARTIDOS
+        let usersDB = JSON.parse(localStorage.getItem('zen_users')) || [];
+        // En un sistema real, guardaríamos quién está logueado en 'zen_current'
+        let currentUser = JSON.parse(localStorage.getItem('zen_current_session')); 
+
+        // 1. Verificar si hay una sesión activa para cambiar el Header
+        function checkSession() {
+            const authSection = document.getElementById('auth-section');
+            if(currentUser) {
+                authSection.innerHTML = `
+                    <div class="flex items-center gap-2 group cursor-pointer" onclick="location.href='index.html'">
+                        <span class="font-bold text-gray-700">${currentUser.email.split('@')[0]}</span>
+                        <img src="${currentUser.photo}" class="w-8 h-8 rounded-full border-2 border-blue-500 hover:scale-110 transition-transform">
+                    </div>
+                `;
+            }
+        }
+
+        // 2. Buscador que filtra de la base de datos de ZenMail
+        function liveSearch(query) {
+            const box = document.getElementById('results');
+            if(query.length < 1) { box.classList.add('hidden'); return; }
+
+            const matches = usersDB.filter(u => u.email.toLowerCase().includes(query.toLowerCase()));
+            
+            if(matches.length > 0) {
+                box.classList.remove('hidden');
+                box.innerHTML = matches.map(u => `
+                    <div onclick="goToProfile('${u.email}')" class="p-4 hover:bg-gray-100 cursor-pointer flex items-center justify-between border-b border-gray-50">
+                        <div class="flex items-center gap-3">
+                            <img src="${u.photo}" class="w-7 h-7 rounded-full">
+                            <span class="text-gray-800 font-medium">${u.email}</span>
+                        </div>
+                        <div class="flex gap-1">
+                            ${u.isVerified ? '<span class="badge-verify p-0.5 text-white"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"></path></svg></span>' : ''}
+                            ${u.isVip ? '<span>⭐</span>' : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function goToProfile(email) {
+            alert("Redirigiendo a ZenMail para contactar a: " + email);
+            location.href = 'index.html'; // Aquí asumo que tu archivo ZenMail se llama index.html
+        }
+
+        function searchAction() {
+            const val = document.getElementById('main-search').value;
+            if(!val) return;
+            alert("Buscando en la base de datos de ZenNetwork...");
+        }
+
+        function luckyAction() {
+            const vip = usersDB.find(u => u.isVip);
+            if(vip) {
+                alert("La suerte te lleva al usuario VIP: " + vip.email);
+            } else {
+                alert("No hay usuarios especiales hoy.");
+            }
+        }
+
+        // Ejecutar al cargar
+        checkSession();
+    </script>
+</body>
+</html>
